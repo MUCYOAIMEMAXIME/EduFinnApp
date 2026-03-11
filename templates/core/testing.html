@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction JSON Form</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f4f4f4;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            font-family: monospace;
+            font-size: 14px;
+            padding: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            margin-top: 10px;
+            font-size: 16px;
+        }
+        pre {
+            background: #eee;
+            padding: 10px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+    </style>
+</head>
+<body>
+    <h1>Enter Transaction JSON</h1>
+    <textarea id="jsonInput">
+{
+    "title": "Grocery Shopping",
+    "amount": "45.99",
+    "transaction_type": "expense",
+    "category": "Food",
+    "date": "2026-03-11"
+}
+    </textarea>
+    <br>
+    <button onclick="submitJSON()">Submit JSON</button>
+
+    <h2>Response:</h2>
+    <pre id="responseOutput"></pre>
+
+    <script>
+        async function submitJSON() {
+            const jsonData = document.getElementById("jsonInput").value;
+            let responseOutput = document.getElementById("responseOutput");
+
+            try {
+                const response = await fetch("/transactions/", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: jsonData
+                });
+
+                const data = await response.json();
+                responseOutput.textContent = JSON.stringify(data, null, 2);
+            } catch (error) {
+                responseOutput.textContent = "Error: " + error;
+            }
+        }
+    </script>
+</body>
+</html>
