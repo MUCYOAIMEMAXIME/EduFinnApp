@@ -9,26 +9,51 @@ from core.models import Testing, Transaction
 from core.serializers import TestingSerializer, TransactionSerializer
 
 
-# --- Existing views from Lab 1 ---
+# ----------------------------
+# Function-based view for /testing/
+# ----------------------------
 def testing_view(request):
-    queryset = Testing.objects.all()
-    serializer = TestingSerializer(queryset, many=True)
-    return JsonResponse(serializer.data, safe=False)
+    """
+    GET /testing/ -> Return all Testing records as JSON
+    """
+    queryset = Testing.objects.all()                    # Query all Testing objects
+    serializer = TestingSerializer(queryset, many=True) # Serialize multiple objects
+    return JsonResponse(serializer.data, safe=False)    # safe=False allows list output
 
 
-# --- New template view for entering JSON ---
+# ----------------------------
+# Optional: DRF-style Testing API view
+# ----------------------------
+class TestingAPIView(APIView):
+    """
+    GET /testing-api/ -> List all Testing objects (DRF)
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        queryset = Testing.objects.all()
+        serializer = TestingSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+
+# ----------------------------
+# Template view for JSON input
+# ----------------------------
 def transaction_form(request):
     """
-    Render a template where user can input JSON to POST to /transactions/
+    Render a template where users can input JSON to POST to /transactions/
+    URL: /
     """
-    return render(request, 'core/testing.html')  # <-- make sure this file exists
+    return render(request, 'core/testing.html')  # Ensure this template exists
 
 
-# --- New CRUD API views ---
+# ----------------------------
+# Transaction List/Create API
+# ----------------------------
 class TransactionListView(APIView):
     """
-    GET  /transactions/     -> List all transactions
-    POST /transactions/     -> Create a new transaction
+    GET  /transactions/  -> List all transactions
+    POST /transactions/  -> Create a new transaction
     """
     permission_classes = [AllowAny]
 
@@ -40,7 +65,6 @@ class TransactionListView(APIView):
     def post(self, request):
         serializer = TransactionSerializer(data=request.data)
         if serializer.is_valid():
-            # Assign user if authenticated, else skip for testing
             if request.user.is_authenticated:
                 serializer.save(user=request.user)
             else:
@@ -49,6 +73,9 @@ class TransactionListView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+# ----------------------------
+# Transaction Detail/Update/Delete API
+# ----------------------------
 class TransactionDetailView(APIView):
     """
     GET    /transactions/<id>/  -> Retrieve a single transaction
@@ -65,14 +92,14 @@ class TransactionDetailView(APIView):
 
     def get(self, request, id):
         transaction = self.get_object(id)
-        if transaction is None:
+        if not transaction:
             return Response({"error": "Transaction not found"}, status=status.HTTP_404_NOT_FOUND)
         serializer = TransactionSerializer(transaction)
         return Response(serializer.data)
 
     def put(self, request, id):
         transaction = self.get_object(id)
-        if transaction is None:
+        if not transaction:
             return Response({"error": "Transaction not found"}, status=status.HTTP_404_NOT_FOUND)
         serializer = TransactionSerializer(transaction, data=request.data)
         if serializer.is_valid():
@@ -82,7 +109,7 @@ class TransactionDetailView(APIView):
 
     def delete(self, request, id):
         transaction = self.get_object(id)
-        if transaction is None:
+        if not transaction:
             return Response({"error": "Transaction not found"}, status=status.HTTP_404_NOT_FOUND)
         transaction.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
